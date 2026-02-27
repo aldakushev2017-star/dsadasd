@@ -1,0 +1,1462 @@
+Вот готовый одностраничник как один самодостаточный React‑компонент.
+
+```tsx
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Gate,
+  ShieldCheck,
+  Zap,
+  Sparkles,
+  Star,
+  Check,
+  ChevronDown,
+  Menu,
+  X,
+  ArrowRight,
+  Mail,
+  Twitter,
+  Github,
+  Linkedin,
+  Instagram,
+  Factory,
+  Wrench,
+  Clock,
+  PhoneCall,
+  MapPin,
+} from "lucide-react";
+
+type BillingPeriod = "monthly" | "yearly";
+
+type Stat = {
+  label: string;
+  value: number;
+  suffix?: string;
+};
+
+type PricingPlan = {
+  name: string;
+  priceMonthly: number;
+  highlight?: boolean;
+  description: string;
+  features: string[];
+};
+
+type FAQItem = {
+  question: string;
+  answer: string;
+};
+
+const stats: Stat[] = [
+  { label: "Установленных ворот", value: 1200, suffix: "+" },
+  { label: "Срок службы", value: 25, suffix: " лет" },
+  { label: "Клиентов возвращаются", value: 92, suffix: "%" },
+  { label: "Срок монтажа", value: 1, suffix: " день" },
+];
+
+const pricingPlans: PricingPlan[] = [
+  {
+    name: "Базовый",
+    priceMonthly: 1900,
+    description: "Надёжные откатные ворота для небольших проездов.",
+    features: [
+      "Проём до 4 м",
+      "Ручное управление",
+      "Горячеоцинкованный каркас",
+      "Гарантия 3 года",
+    ],
+  },
+  {
+    name: "Pro",
+    priceMonthly: 3900,
+    highlight: true,
+    description: "Автоматические ворота для дома и бизнеса.",
+    features: [
+      "Проём до 6 м",
+      "Итальянская автоматика",
+      "Фотоэлементы безопасности",
+      "Управление с телефона",
+      "Гарантия 5 лет",
+    ],
+  },
+  {
+    name: "Enterprise",
+    priceMonthly: 7900,
+    description: "Индустриальные решения для складов и производств.",
+    features: [
+      "Проём до 12 м",
+      "Усиленная рама и фурнитура",
+      "Интеграция с СКУД",
+      "Приоритетный сервис",
+    ],
+  },
+];
+
+const faqs: FAQItem[] = [
+  {
+    question: "Сколько служат откатные ворота?",
+    answer:
+      "При правильном монтаже и обслуживании откатные ворота служат 20–25 лет. Мы используем оцинкованный металл и фурнитуру промышленного класса.",
+  },
+  {
+    question: "Нужен ли фундамент под ворота?",
+    answer:
+      "Да, откатные ворота требуют надёжного основания. Мы выполняем полный цикл: от проектирования и заливки фундамента до финишной настройки автоматики.",
+  },
+  {
+    question: "Работают ли ворота в сильный мороз?",
+    answer:
+      "Да. Автоматика рассчитана на диапазон от −35 до +50 °C, используются морозостойкие смазки и защищённые кабели.",
+  },
+  {
+    question: "Можно ли интегрировать ворота с домофоном или СКУД?",
+    answer:
+      "Конечно. Поддерживаем интеграцию с домофонами, системами контроля доступа, шлагбаумами и системами «умный дом».",
+  },
+  {
+    question: "Сколько стоит выезд замерщика?",
+    answer:
+      "В пределах города выезд и консультация замерщика — бесплатно. За городом стоимость обсуждается индивидуально.",
+  },
+  {
+    question: "Какие есть варианты отделки полотна?",
+    answer:
+      "Профнастил, сэндвич‑панели, решётчатое заполнение, микропрофиль, комбинированные решения и покраска в любой цвет по RAL.",
+  },
+];
+
+const testimonials = [
+  {
+    name: "Алексей Морозов",
+    role: "Частный дом, КП «Сосны»",
+    text: "Ворота встали идеально по уровню, автоматика работает мягко и тихо. Монтаж занял меньше дня, команда всё убрала за собой.",
+    initials: "АМ",
+    color: "from-cyan-400 to-emerald-400",
+  },
+  {
+    name: "Ирина Коваль",
+    role: "Управляющая складским комплексом",
+    text: "Поставили откатные ворота на три проезда. Отличная интеграция с нашей системой контроля доступа, экономия времени на логистике.",
+    initials: "ИК",
+    color: "from-blue-400 to-cyan-400",
+  },
+  {
+    name: "Дмитрий Орлов",
+    role: "Владелец автосервиса",
+    text: "Раньше зимой створки постоянно заносило снегом. Теперь откатные ворота с подогревом ловушек работают без проблем в любую погоду.",
+    initials: "ДО",
+    color: "from-emerald-400 to-lime-300",
+  },
+];
+
+function useInView<T extends HTMLElement>(
+  options?: IntersectionObserverInit
+): [React.RefObject<T>, boolean] {
+  const ref = useRef<T>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setInView(true);
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.2, ...options }
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [options]);
+
+  return [ref, inView];
+}
+
+function useCountUp(target: number, duration = 2000, startWhen = true): number {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    if (!startWhen) return;
+    let current = 0;
+    const stepTime = 30;
+    const totalSteps = Math.ceil(duration / stepTime);
+    const increment = target / totalSteps;
+
+    const id = setInterval(() => {
+      current += increment;
+      if (current >= target) {
+        current = target;
+        clearInterval(id);
+      }
+      setValue(Math.round(current));
+    }, stepTime);
+
+    return () => clearInterval(id);
+  }, [target, duration, startWhen]);
+
+  return value;
+}
+
+const SlidingGatesLanding: React.FC = () => {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
+  const [heroLoaded, setHeroLoaded] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const [statsRef, statsInView] = useInView<HTMLDivElement>();
+  const [featuresRef, featuresInView] = useInView<HTMLDivElement>();
+  const [howRef, howInView] = useInView<HTMLDivElement>();
+  const [testimonialsRef, testimonialsInView] = useInView<HTMLDivElement>();
+  const [pricingRef, pricingInView] = useInView<HTMLDivElement>();
+  const [faqRef, faqInView] = useInView<HTMLDivElement>();
+  const [ctaRef, ctaInView] = useInView<HTMLDivElement>();
+
+  const animatedStats = stats.map((stat) =>
+    useCountUp(stat.value, 2000, statsInView)
+  );
+
+  useEffect(() => {
+    setHeroLoaded(true);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const handleNavClick = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    setMobileOpen(false);
+  };
+
+  const handleLeadClick = () => {
+    const phoneEl = document.getElementById("cta");
+    if (phoneEl) {
+      phoneEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  const formatPrice = (base: number) => {
+    if (billingPeriod === "monthly") return base.toLocaleString("ru-RU");
+    const yearly = Math.round(base * 12 * 0.85); // 15% скидка
+    return yearly.toLocaleString("ru-RU");
+  };
+
+  const priceSuffix = billingPeriod === "monthly" ? "₽ / мес" : "₽ / год";
+
+  const sectionBaseClasses =
+    "transition-all duration-700 ease-out transform opacity-0 translate-y-10";
+  const sectionVisibleClasses = "opacity-100 translate-y-0";
+
+  return (
+    <>
+      <style>
+        {`
+          :root {
+            --bg-primary: #05070b;
+            --accent-from: #00e5ff;
+            --accent-to: #22c55e;
+            --card-bg: rgba(15, 23, 42, 0.8);
+            --border-color: rgba(148, 163, 184, 0.4);
+          }
+
+          html {
+            scroll-behavior: smooth;
+          }
+
+          body {
+            background: radial-gradient(circle at top, #020617 0, #020617 40%, #020817 100%);
+          }
+
+          .gradient-text {
+            background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+          }
+
+          .gradient-border {
+            border-image: linear-gradient(135deg, var(--accent-from), var(--accent-to)) 1;
+          }
+
+          .btn-primary {
+            background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+            box-shadow: 0 0 40px rgba(45, 212, 191, 0.4);
+          }
+
+          .btn-primary:hover {
+            box-shadow: 0 0 55px rgba(45, 212, 191, 0.65);
+          }
+
+          .btn-ghost {
+            background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.2), transparent);
+            border-color: rgba(148, 163, 184, 0.5);
+          }
+
+          .glass-card {
+            background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.8));
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+          }
+
+          .hero-blob {
+            background: radial-gradient(circle at 20% 20%, #22c55e 0%, transparent 55%),
+                        radial-gradient(circle at 80% 0%, #0ea5e9 0%, transparent 55%);
+          }
+
+          .float-slow {
+            animation: float-slow 18s ease-in-out infinite;
+          }
+
+          .float-medium {
+            animation: float-slow 14s ease-in-out infinite;
+          }
+
+          .pulse-soft {
+            animation: pulse-soft 7s ease-in-out infinite;
+          }
+
+          .fade-in-up {
+            opacity: 0;
+            transform: translateY(24px);
+            animation: fadeInUp 0.9s ease-out forwards;
+          }
+
+          .fade-in-up-delay-1 {
+            animation-delay: 0.12s;
+          }
+
+          .fade-in-up-delay-2 {
+            animation-delay: 0.22s;
+          }
+
+          .fade-in-up-delay-3 {
+            animation-delay: 0.32s;
+          }
+
+          .hover-glow-card:hover {
+            box-shadow: 0 0 45px rgba(56, 189, 248, 0.35);
+          }
+
+          .hover-glow-button:hover {
+            box-shadow: 0 0 45px rgba(34, 197, 94, 0.5);
+          }
+
+          .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.5), transparent);
+          }
+
+          .section-divider-strong {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-from), var(--accent-to), transparent);
+          }
+
+          .navbar-blur {
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+          }
+
+          .pricing-toggle-pill {
+            background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.95));
+          }
+
+          .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+          }
+          .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+
+          @keyframes float-slow {
+            0% {
+              transform: translate3d(0, 0, 0) scale(1);
+            }
+            50% {
+              transform: translate3d(20px, -30px, 0) scale(1.05);
+            }
+            100% {
+              transform: translate3d(0, 0, 0) scale(1);
+            }
+          }
+
+          @keyframes pulse-soft {
+            0%, 100% {
+              opacity: 0.55;
+              transform: scale(1);
+            }
+            50% {
+              opacity: 1;
+              transform: scale(1.04);
+            }
+          }
+
+          @keyframes fadeInUp {
+            0% {
+              opacity: 0;
+              transform: translateY(24px);
+            }
+            100% {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+
+          .accordion-content {
+            transition: max-height 0.28s ease, opacity 0.28s ease, transform 0.28s ease;
+          }
+
+          .accordion-open {
+            max-height: 260px;
+            opacity: 1;
+            transform: translateY(0);
+          }
+
+          .accordion-closed {
+            max-height: 0;
+            opacity: 0;
+            transform: translateY(-4px);
+          }
+        `}
+      </style>
+
+      <div className="min-h-screen bg-[#020617] text-slate-100 relative overflow-hidden">
+        {/* Background effects */}
+        <div className="pointer-events-none absolute inset-0">
+          <div className="hero-blob opacity-50 mix-blend-screen blur-3xl w-[720px] h-[720px] rounded-full absolute -top-40 -left-40 float-slow" />
+          <div className="bg-gradient-to-br from-cyan-500/40 via-emerald-400/30 to-transparent opacity-40 blur-3xl w-[520px] h-[520px] rounded-full absolute top-40 right-[-180px] float-medium" />
+          <div className="bg-emerald-500/20 w-72 h-72 rounded-full absolute bottom-[-80px] left-10 blur-3xl pulse-soft" />
+          <div className="bg-cyan-500/10 w-64 h-64 rounded-full absolute bottom-32 right-16 blur-3xl pulse-soft" />
+          <div className="absolute inset-0 opacity-[0.18]">
+            <div className="w-full h-full bg-[radial-gradient(circle_at_top,_rgba(148,163,184,0.25),transparent_55%),linear-gradient(transparent_0,_transparent_96%,rgba(15,23,42,0.9)_100%),repeating-linear-gradient(90deg,rgba(30,64,175,0.15)_0,rgba(30,64,175,0.15)_1px,transparent_1px,transparent_64px),repeating-linear-gradient(0deg,rgba(30,64,175,0.08)_0,rgba(30,64,175,0.08)_1px,transparent_1px,transparent_64px)]" />
+          </div>
+        </div>
+
+        {/* Navbar */}
+        <header
+          className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+            scrolled
+              ? "bg-slate-950/80 navbar-blur border-b border-slate-800/60"
+              : "bg-transparent"
+          }`}
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav className="flex items-center justify-between py-4">
+              {/* Logo */}
+              <button
+                onClick={() => handleNavClick("hero")}
+                className="flex items-center space-x-2 group"
+              >
+                <div className="relative">
+                  <div className="absolute -inset-1 bg-gradient-to-tr from-cyan-400/60 via-emerald-400/50 to-sky-500/50 rounded-xl blur-md opacity-60 group-hover:opacity-90 transition-opacity" />
+                  <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900/80 border border-slate-700/70 shadow-lg shadow-cyan-500/25">
+                    <Gate className="w-6 h-6 text-cyan-300 group-hover:text-emerald-300 transition-colors" />
+                  </div>
+                </div>
+                <div className="flex flex-col text-left ml-1">
+                  <span className="text-sm font-semibold tracking-[0.18em] uppercase text-slate-400">
+                    SLIDE
+                    <span className="text-cyan-300">GATE</span>
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    Премиальные откатные ворота
+                  </span>
+                </div>
+              </button>
+
+              {/* Desktop nav */}
+              <div className="hidden lg:flex items-center space-x-10">
+                <div className="flex space-x-6 text-sm text-slate-300">
+                  <button
+                    onClick={() => handleNavClick("features")}
+                    className="hover:text-cyan-300 transition-colors"
+                  >
+                    Преимущества
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("how")}
+                    className="hover:text-cyan-300 transition-colors"
+                  >
+                    Как это работает
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("pricing")}
+                    className="hover:text-cyan-300 transition-colors"
+                  >
+                    Стоимость
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("faq")}
+                    className="hover:text-cyan-300 transition-colors"
+                  >
+                    Вопросы
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("cta")}
+                    className="hover:text-cyan-300 transition-colors"
+                  >
+                    Контакты
+                  </button>
+                </div>
+              </div>
+
+              {/* CTA + mobile */}
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={handleLeadClick}
+                  className="hidden md:inline-flex relative items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-slate-950 hover:text-slate-950 hover-glow-button btn-primary transform hover:scale-105 active:scale-100 transition-all"
+                >
+                  <span className="flex items-center gap-2">
+                    <PhoneCall className="w-4 h-4" />
+                    Рассчитать ворота
+                  </span>
+                </button>
+                <button
+                  onClick={() => setMobileOpen((p) => !p)}
+                  className="inline-flex lg:hidden items-center justify-center w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700/70 text-slate-200 hover:text-cyan-300 hover:border-cyan-500/50 transition-all"
+                >
+                  {mobileOpen ? (
+                    <X className="w-5 h-5" />
+                  ) : (
+                    <Menu className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </nav>
+          </div>
+
+          {/* Mobile drawer */}
+          <div
+            className={`lg:hidden transition-all duration-300 overflow-hidden ${
+              mobileOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
+            }`}
+          >
+            <div className="max-w-6xl mx-auto px-4 pb-4">
+              <div className="glass-card rounded-2xl p-4 border border-slate-700/60">
+                <div className="flex flex-col space-y-3 text-sm">
+                  <button
+                    onClick={() => handleNavClick("features")}
+                    className="text-left py-2 text-slate-200 hover:text-cyan-300 transition-colors"
+                  >
+                    Преимущества
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("how")}
+                    className="text-left py-2 text-slate-200 hover:text-cyan-300 transition-colors"
+                  >
+                    Как это работает
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("pricing")}
+                    className="text-left py-2 text-slate-200 hover:text-cyan-300 transition-colors"
+                  >
+                    Стоимость
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("faq")}
+                    className="text-left py-2 text-slate-200 hover:text-cyan-300 transition-colors"
+                  >
+                    Вопросы
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("cta")}
+                    className="text-left py-2 text-slate-200 hover:text-cyan-300 transition-colors"
+                  >
+                    Контакты
+                  </button>
+                  <div className="pt-2">
+                    <button
+                      onClick={handleLeadClick}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-slate-950 btn-primary hover-glow-button transform hover:scale-105 active:scale-100 transition-all"
+                    >
+                      <PhoneCall className="w-4 h-4" />
+                      Заказать замер
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main content */}
+        <main className="relative pt-28 md:pt-32 lg:pt-36">
+          {/* HERO SECTION */}
+          <section
+            id="hero"
+            className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 md:pb-24 lg:pb-28"
+          >
+            <div className="grid lg:grid-cols-[1.1fr_1fr] gap-12 items-center">
+              <div
+                className={`space-y-6 md:space-y-7 ${
+                  heroLoaded ? "fade-in-up" : ""
+                }`}
+              >
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-slate-900/70 px-3 py-1 text-xs text-emerald-300 shadow-lg shadow-emerald-500/25 fade-in-up fade-in-up-delay-1">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span className="uppercase tracking-[0.22em]">
+                    Премиальные откатные ворота под ключ
+                  </span>
+                </div>
+
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-semibold leading-tight md:leading-tight gradient-text fade-in-up fade-in-up-delay-2">
+                  Откатные ворота,
+                  <br className="hidden md:block" /> которые{" "}
+                  <span className="underline decoration-emerald-400/60 decoration-wavy underline-offset-4">
+                    двигают
+                  </span>{" "}
+                  ваш бизнес и дом вперёд.
+                </h1>
+
+                <p className="text-sm sm:text-base md:text-lg text-slate-300/90 max-w-xl fade-in-up fade-in-up-delay-3">
+                  Инженерные откатные системы, которые легко открываются в любую
+                  погоду, выдерживают интенсивную эксплуатацию и выглядят как
+                  объект архитектуры, а не просто ворота.
+                </p>
+
+                <div className="flex flex-col sm:flex-row gap-3 md:gap-4 pt-2 fade-in-up fade-in-up-delay-3">
+                  <button
+                    onClick={handleLeadClick}
+                    className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm md:text-base font-medium text-slate-950 btn-primary hover-glow-button transform hover:scale-105 active:scale-100 transition-all"
+                  >
+                    <ArrowRight className="w-4 h-4 md:w-5 md:h-5" />
+                    Рассчитать стоимость за 2 минуты
+                  </button>
+                  <button
+                    onClick={() => handleNavClick("how")}
+                    className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm md:text-base font-medium text-slate-100 border btn-ghost transform hover:scale-105 active:scale-100 transition-all hover:border-cyan-400/70 hover:text-cyan-300 hover:bg-slate-900/80"
+                  >
+                    <ShieldCheck className="w-4 h-4 md:w-5 md:h-5" />
+                    Как мы работаем
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-5 pt-3 text-xs sm:text-sm text-slate-400 fade-in-up fade-in-up-delay-3">
+                  <div className="flex items-center gap-2">
+                    <div className="flex -space-x-2">
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-400 to-emerald-400 border border-slate-900 flex items-center justify-center text-[9px] font-semibold text-slate-950">
+                        АМ
+                      </div>
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-sky-400 border border-slate-900 flex items-center justify-center text-[9px] font-semibold text-slate-950">
+                        ИК
+                      </div>
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-400 to-lime-300 border border-slate-900 flex items-center justify-center text-[9px] font-semibold text-slate-950">
+                        ДО
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                        />
+                      ))}
+                    </div>
+                    <span className="text-slate-400">
+                      4.9 / 5 по отзывам клиентов
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-400">
+                    <Clock className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>Выезд инженера в день обращения</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Hero visual */}
+              <div className="relative">
+                <div className="absolute -inset-8 rounded-[2.5rem] bg-gradient-to-br from-cyan-500/40 via-emerald-400/25 to-transparent blur-3xl opacity-60" />
+                <div className="relative glass-card rounded-[2.3rem] p-5 md:p-6 lg:p-7 hover-glow-card transition-all hover:scale-[1.01] border border-slate-700/70">
+                  <div className="flex justify-between items-center mb-4">
+                    <div className="flex items-center gap-2 text-xs text-slate-300">
+                      <Factory className="w-4 h-4 text-cyan-300" />
+                      <span>Инженерный 3D‑макет проезда</span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-[10px] font-medium text-emerald-300 uppercase tracking-[0.18em]">
+                      PRO‑LEVEL
+                    </span>
+                  </div>
+
+                  <div className="relative overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-slate-900 via-slate-900/90 to-slate-950 shadow-2xl shadow-cyan-500/20">
+                    <div className="absolute inset-x-4 top-4 flex justify-between text-[10px] text-slate-400">
+                      <span>Откатные ворота · алюминий + сталь</span>
+                      <span className="text-emerald-300 flex items-center gap-1">
+                        <Zap className="w-3 h-3" />
+                        Автоматика ONLINE
+                      </span>
+                    </div>
+
+                    {/* Gate illustration */}
+                    <div className="pt-9 pb-7 px-4 md:px-5">
+                      <div className="relative h-44 md:h-52 lg:h-64">
+                        {/* Ground line */}
+                        <div className="absolute inset-x-0 bottom-8 h-[3px] bg-gradient-to-r from-slate-700 via-cyan-400/70 to-slate-700 rounded-full" />
+
+                        {/* Static part */}
+                        <div className="absolute left-0 bottom-8 h-28 md:h-32 w-36 md:w-44 bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-700/80 rounded-xl flex items-center justify-center">
+                          <div className="flex flex-col items-center text-[10px] text-slate-400">
+                            <Wrench className="w-4 h-4 text-slate-300 mb-1" />
+                            <span>Опорный столб</span>
+                            <span className="text-[9px] text-slate-500">
+                              интеграция домофона
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Sliding panel */}
+                        <div className="absolute bottom-8 left-24 right-6 h-24 md:h-28 rounded-xl bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-500/60 overflow-hidden">
+                          {/* Panel texture */}
+                          <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,rgba(148,163,184,0.4)_0,rgba(148,163,184,0.4)_1px,transparent_1px,transparent_10px)] opacity-40" />
+                          {/* Light streak */}
+                          <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-cyan-400 via-emerald-400 to-cyan-400 shadow-[0_0_25px_rgba(34,197,235,0.8)]" />
+                          {/* Status dots */}
+                          <div className="absolute top-1.5 right-2 flex gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(34,197,94,0.9)]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-300/80" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-400/80" />
+                          </div>
+                          {/* Gate branding */}
+                          <div className="absolute bottom-1.5 right-3 text-[9px] uppercase tracking-[0.2em] text-slate-400">
+                            SLIDE<span className="text-cyan-300">GATE</span>
+                          </div>
+                        </div>
+
+                        {/* Drive block */}
+                        <div className="absolute bottom-6 left-[118px] md:left-[140px] w-12 h-10 rounded-xl bg-slate-900 border border-slate-600 flex items-center justify-center shadow-lg shadow-slate-900/90">
+                          <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-400/80 to-emerald-400/80 flex items-center justify-center text-[8px] font-semibold text-slate-950">
+                            24V
+                          </div>
+                        </div>
+
+                        {/* Axis marks */}
+                        <div className="absolute bottom-3 inset-x-10 flex justify-between text-[9px] text-slate-500">
+                          <span>Проём 5.5 м</span>
+                          <span>Нагрузка до 700 кг</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Inline metrics */}
+                  <div className="mt-4 grid grid-cols-3 gap-3 text-[11px] text-slate-300">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                        Безопасность
+                      </span>
+                      <span className="text-base font-semibold text-slate-50">
+                        4 уровня защиты
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        Фотоэлементы, сигнальная лампа, мягкий старт/стоп,
+                        самоблокировка.
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <Zap className="w-3.5 h-3.5 text-cyan-300" />
+                        Скорость
+                      </span>
+                      <span className="text-base font-semibold text-slate-50">
+                        1.2 м / с
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        Быстрое открытие для интенсивных проездов.
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-sky-300" />
+                        Монтаж
+                      </span>
+                      <span className="text-base font-semibold text-slate-50">
+                        за 1 день
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        Без остановки работы вашего бизнеса.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div className="section-divider-strong max-w-6xl mx-auto px-4 mb-14" />
+
+          {/* FEATURES SECTION */}
+          <section
+            id="features"
+            ref={featuresRef}
+            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20 lg:pb-24 ${
+              featuresInView ? sectionVisibleClasses : sectionBaseClasses
+            }`}
+          >
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-semibold gradient-text">
+                  Почему откатные ворота
+                  <br className="hidden md:block" /> от SlideGate — это другой
+                  уровень
+                </h2>
+                <p className="mt-3 text-sm md:text-base text-slate-300 max-w-xl">
+                  Мы проектируем каждый проём как инженерную задачу: учитываем
+                  ветровые нагрузки, геометрию участка, интенсивность движения и
+                  архитектуру здания.
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-xs md:text-sm text-slate-400">
+                <MapPin className="w-4 h-4 text-cyan-300" />
+                <span>Работаем по городу и области · заводская сборка</span>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-5 md:gap-7">
+              {[
+                {
+                  icon: <ShieldCheck className="w-6 h-6" />,
+                  title: "Индустриальная надёжность",
+                  desc: "Фурнитура и приводы рассчитаны на 100 000+ циклов, усиленная рама и роликовые блоки выдерживают высокие ветровые нагрузки.",
+                },
+                {
+                  icon: <Zap className="w-6 h-6" />,
+                  title: "Умная автоматика",
+                  desc: "Плавный старт и остановка, настройка усилия, защита от зажатия, управление с телефона и по графику.",
+                },
+                {
+                  icon: <Factory className="w-6 h-6" />,
+                  title: "Заводская геометрия",
+                  desc: "Сварка на кондукторе, порошковая окраска и контроль геометрии обеспечивают лёгкий ход и отсутствие перекосов.",
+                },
+                {
+                  icon: <Wrench className="w-6 h-6" />,
+                  title: "Монтаж под ключ",
+                  desc: "Фундамент, электротехнические работы, монтаж полотна, настройка автоматики и обучение управлению.",
+                },
+                {
+                  icon: <Sparkles className="w-6 h-6" />,
+                  title: "Эстетика фасада",
+                  desc: "Десятки вариантов заполнения полотна, скрытая проводка, аккуратные кабель‑каналы и архитектурные детали.",
+                },
+                {
+                  icon: <Clock className="w-6 h-6" />,
+                  title: "Сервис 24/7",
+                  desc: "Приоритетный выезд сервисной бригады, запасные части в наличии, техническая поддержка по телефону.",
+                },
+              ].map((feature, idx) => (
+                <div
+                  key={feature.title}
+                  className="group glass-card rounded-2xl p-5 md:p-6 hover:scale-[1.03] hover:-translate-y-1 transition-all hover-glow-card cursor-default"
+                  style={{
+                    transitionDelay: `${idx * 60}ms`,
+                  }}
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="relative">
+                      <div className="absolute -inset-2 rounded-2xl bg-gradient-to-tr from-cyan-500/30 via-emerald-400/30 to-sky-500/30 opacity-0 group-hover:opacity-100 blur-md transition-opacity" />
+                      <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-900/80 border border-slate-700/80 text-cyan-300 group-hover:text-emerald-300 transition-colors">
+                        {feature.icon}
+                      </div>
+                    </div>
+                    <span className="text-[11px] uppercase tracking-[0.22em] text-slate-500">
+                      0{idx + 1}
+                    </span>
+                  </div>
+                  <h3 className="text-base md:text-lg font-semibold text-slate-50 mb-2">
+                    {feature.title}
+                  </h3>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    {feature.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* STATS SECTION */}
+          <section
+            ref={statsRef}
+            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20 ${
+              statsInView ? sectionVisibleClasses : sectionBaseClasses
+            }`}
+          >
+            <div className="section-divider mb-10" />
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-semibold gradient-text">
+                  Цифры, которые говорят сами за себя
+                </h2>
+                <p className="mt-3 text-sm md:text-base text-slate-300 max-w-xl">
+                  Мы не просто устанавливаем ворота — мы берём на себя
+                  ответственность за бесперебойную работу ваших проездов.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+              {stats.map((stat, idx) => (
+                <div
+                  key={stat.label}
+                  className="glass-card rounded-2xl p-4 md:p-5 flex flex-col gap-1.5 items-start"
+                >
+                  <span className="text-xs uppercase tracking-[0.18em] text-slate-400">
+                    {stat.label}
+                  </span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl md:text-3xl font-semibold text-slate-50">
+                      {animatedStats[idx].toLocaleString("ru-RU")}
+                      {stat.suffix === "%" || stat.suffix === "+"
+                        ? stat.suffix
+                        : ""}
+                    </span>
+                    {stat.suffix &&
+                      stat.suffix !== "%" &&
+                      stat.suffix !== "+" && (
+                        <span className="text-sm text-slate-400">
+                          {stat.suffix}
+                        </span>
+                      )}
+                  </div>
+                  <div className="mt-1 w-16 h-[3px] rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-transparent" />
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* HOW IT WORKS */}
+          <section
+            id="how"
+            ref={howRef}
+            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20 lg:pb-24 ${
+              howInView ? sectionVisibleClasses : sectionBaseClasses
+            }`}
+          >
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-semibold gradient-text">
+                  Как проходит проект откатных ворот
+                </h2>
+                <p className="mt-3 text-sm md:text-base text-slate-300 max-w-xl">
+                  Прозрачный по шагам процесс от первого звонка до финишной
+                  настройки автоматики и передачи гарантийных документов.
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-xs md:text-sm text-slate-400">
+                <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                <span>Фиксированная смета · без скрытых работ</span>
+              </div>
+            </div>
+
+            <div className="relative">
+              {/* Connecting line */}
+              <div className="hidden md:block absolute left-0 right-0 top-10 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" />
+
+              <div className="flex flex-col md:flex-row md:items-stretch gap-7">
+                {[
+                  {
+                    title: "Инженерный замер и концепция",
+                    desc: "Замеряем проём, оцениваем грунты и условия эксплуатации. Подбираем тип полотна, автоматику, варианты отделки и управления.",
+                    icon: <MapPin className="w-5 h-5" />,
+                  },
+                  {
+                    title: "Производство и подготовка участка",
+                    desc: "Изготавливаем раму на заводе, параллельно подготавливаем фундамент, закладываем силовые и слаботочные линии.",
+                    icon: <Factory className="w-5 h-5" />,
+                  },
+                  {
+                    title: "Монтаж, настройка и сервис",
+                    desc: "Монтируем ворота, настраиваем автоматику, подключаем домофоны/СКУД, проводим инструктаж и берём объект на сервисное сопровождение.",
+                    icon: <Wrench className="w-5 h-5" />,
+                  },
+                ].map((step, idx) => (
+                  <div
+                    key={step.title}
+                    className="glass-card rounded-2xl p-5 md:p-6 flex-1 relative hover:scale-[1.02] hover:-translate-y-1 transition-all hover-glow-card"
+                    style={{ transitionDelay: `${idx * 60}ms` }}
+                  >
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="relative">
+                        <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-cyan-400 via-emerald-400 to-sky-500 blur-md opacity-70" />
+                        <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-950 border border-slate-700">
+                          <span className="text-xs font-semibold text-slate-200">
+                            {idx + 1}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-slate-400">
+                        <span className="uppercase tracking-[0.18em]">
+                          Шаг 0{idx + 1}
+                        </span>
+                        <span className="w-5 h-[1px] bg-gradient-to-r from-cyan-400 to-transparent" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-center text-cyan-300">
+                        {step.icon}
+                      </div>
+                      <h3 className="text-base md:text-lg font-semibold text-slate-50">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      {step.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* TESTIMONIALS */}
+          <section
+            ref={testimonialsRef}
+            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20 ${
+              testimonialsInView ? sectionVisibleClasses : sectionBaseClasses
+            }`}
+          >
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-semibold gradient-text">
+                  Что говорят клиенты о наших воротах
+                </h2>
+                <p className="mt-3 text-sm md:text-base text-slate-300 max-w-xl">
+                  Мы работаем с частными домами, складскими комплексами,
+                  производствами и торговыми площадками.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-xs md:text-sm text-slate-400">
+                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <span>4.9 / 5 по 200+ отзывам</span>
+              </div>
+            </div>
+
+            <div className="flex md:grid md:grid-cols-3 gap-5 overflow-x-auto scrollbar-hide pb-2">
+              {testimonials.map((t, idx) => (
+                <div
+                  key={t.name}
+                  className="min-w-[260px] md:min-w-0 glass-card rounded-2xl p-5 md:p-6 flex flex-col justify-between hover:-translate-y-1 hover:scale-[1.03] transition-all hover-glow-card"
+                  style={{ transitionDelay: `${idx * 60}ms` }}
+                >
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="relative">
+                      <div className="absolute -inset-1 bg-gradient-to-br from-cyan-400 via-sky-400 to-emerald-400 rounded-full blur-md opacity-70" />
+                      <div className="relative w-10 h-10 rounded-full bg-slate-950 flex items-center justify-center text-xs font-semibold text-slate-950 bg-gradient-to-br from-cyan-400 to-emerald-400">
+                        {t.initials}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                          />
+                        ))}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5">{t.role}</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-200 mb-4 leading-relaxed">
+                    “{t.text}”
+                  </p>
+                  <p className="text-xs text-slate-400">{t.name}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* PRICING */}
+          <section
+            id="pricing"
+            ref={pricingRef}
+            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20 lg:pb-24 ${
+              pricingInView ? sectionVisibleClasses : sectionBaseClasses
+            }`}
+          >
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-semibold gradient-text">
+                  Пакеты под разные задачи
+                </h2>
+                <p className="mt-3 text-sm md:text-base text-slate-300 max-w-xl">
+                  Прозрачная стоимость с возможностью доукомплектации и
+                  индивидуальных решений под ваш объект.
+                </p>
+              </div>
+
+              {/* Billing toggle */}
+              <div className="flex flex-col items-start md:items-end gap-2">
+                <div className="flex items-center gap-3 text-xs md:text-sm">
+                  <span
+                    className={`cursor-pointer ${
+                      billingPeriod === "monthly"
+                        ? "text-cyan-300"
+                        : "text-slate-400"
+                    }`}
+                    onClick={() => setBillingPeriod("monthly")}
+                  >
+                    Помесячно
+                  </span>
+                  <div className="relative pricing-toggle-pill inline-flex items-center rounded-full px-1.5 py-1 border border-slate-700/80 text-[11px] text-slate-300">
+                    <button
+                      className={`px-2 py-0.5 rounded-full transition-all ${
+                        billingPeriod === "monthly"
+                          ? "bg-gradient-to-r from-cyan-500 to-emerald-400 text-slate-950 shadow-md shadow-cyan-500/30"
+                          : "text-slate-300"
+                      }`}
+                      onClick={() => setBillingPeriod("monthly")}
+                    >
+                      Месяц
+                    </button>
+                    <button
+                      className={`px-2 py-0.5 rounded-full transition-all flex items-center gap-1 ${
+                        billingPeriod === "yearly"
+                          ? "bg-gradient-to-r from-cyan-500 to-emerald-400 text-slate-950 shadow-md shadow-emerald-500/30"
+                          : "text-slate-300"
+                      }`}
+                      onClick={() => setBillingPeriod("yearly")}
+                    >
+                      Год
+                      <span className="text-[9px] text-emerald-200/90">
+                        −15%
+                      </span>
+                    </button>
+                  </div>
+                  <span
+                    className={`cursor-pointer ${
+                      billingPeriod === "yearly"
+                        ? "text-cyan-300"
+                        : "text-slate-400"
+                    }`}
+                    onClick={() => setBillingPeriod("yearly")}
+                  >
+                    Выгоднее на 15%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-5 md:gap-6">
+              {pricingPlans.map((plan) => {
+                const isPopular = plan.highlight;
+                const price = formatPrice(plan.priceMonthly);
+
+                return (
+                  <div
+                    key={plan.name}
+                    className={`relative rounded-2xl p-[1px] transition-all transform hover:-translate-y-1 hover:scale-[1.03] ${
+                      isPopular
+                        ? "bg-gradient-to-br from-cyan-400 via-emerald-400 to-sky-500 hover:shadow-[0_0_45px_rgba(34,197,235,0.6)]"
+                        : "bg-slate-700/60 hover:shadow-[0_0_35px_rgba(15,23,42,1)]"
+                    }`}
+                  >
+                    <div className="glass-card rounded-2xl h-full flex flex-col p-5 md:p-6">
+                      {isPopular && (
+                        <div className="absolute -top-3 right-4">
+                          <div className="inline-flex items-center gap-1 rounded-full bg-slate-950/90 border border-emerald-400/70 px-3 py-1 text-[10px] font-medium text-emerald-300 shadow-lg shadow-emerald-500/30">
+                            <Sparkles className="w-3 h-3" />
+                            Популярный выбор
+                          </div>
+                        </div>
+                      )}
+                      <h3 className="text-base md:text-lg font-semibold text-slate-50 mb-1.5">
+                        {plan.name}
+                      </h3>
+                      <p className="text-xs md:text-sm text-slate-400 mb-4">
+                        {plan.description}
+                      </p>
+                      <div className="flex items-baseline gap-1 mb-4">
+                        <span className="text-2xl md:text-3xl font-semibold text-slate-50">
+                          {price}
+                        </span>
+                        <span className="text-xs md:text-sm text-slate-400">
+                          {priceSuffix}
+                        </span>
+                      </div>
+                      <ul className="space-y-2 text-sm text-slate-200 mb-5 flex-1">
+                        {plan.features.map((feature) => (
+                          <li key={feature} className="flex items-start gap-2">
+                            <Check className="w-4 h-4 mt-[2px] text-emerald-400" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        onClick={handleLeadClick}
+                        className={`mt-auto w-full inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-all transform hover:scale-105 active:scale-100 ${
+                          isPopular
+                            ? "btn-primary text-slate-950 hover-glow-button"
+                            : "border border-slate-600/80 text-slate-100 hover:border-cyan-400/70 hover:bg-slate-900/80"
+                        }`}
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                        Запросить точный расчёт
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* FAQ */}
+          <section
+            id="faq"
+            ref={faqRef}
+            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20 lg:pb-24 ${
+              faqInView ? sectionVisibleClasses : sectionBaseClasses
+            }`}
+          >
+            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 mb-10">
+              <div className="max-w-lg">
+                <h2 className="text-2xl md:text-3xl font-semibold gradient-text">
+                  Частые вопросы об откатных воротах
+                </h2>
+                <p className="mt-3 text-sm md:text-base text-slate-300">
+                  Если не нашли ответа — оставьте заявку, и наш инженер
+                  бесплатно проконсультирует по вашему объекту.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-5 md:gap-6">
+              {faqs.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={item.question}
+                    className="glass-card rounded-2xl px-4 py-3 md:px-5 md:py-4 border border-slate-700/70"
+                  >
+                    <button
+                      className="w-full flex items-start justify-between gap-3 text-left"
+                      onClick={() =>
+                        setOpenFaq((prev) => (prev === idx ? null : idx))
+                      }
+                    >
+                      <div>
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-900/90 border border-slate-600 text-[10px] font-semibold text-slate-300">
+                            0{idx + 1}
+                          </span>
+                          <h3 className="text-sm md:text-base font-semibold text-slate-50">
+                            {item.question}
+                          </h3>
+                        </div>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 mt-1 text-slate-400 transition-transform ${
+                          isOpen ? "rotate-180 text-cyan-300" : ""
+                        }`}
+                      />
+                    </button>
+                    <div
+                      className={`accordion-content ${
+                        isOpen ? "accordion-open" : "accordion-closed"
+                      }`}
+                    >
+                      <p className="mt-2.5 text-xs md:text-sm text-slate-300 leading-relaxed">
+                        {item.answer}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* CTA BANNER */}
+          <section
+            id="cta"
+            ref={ctaRef}
+            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20 ${
+              ctaInView ? sectionVisibleClasses : sectionBaseClasses
+            }`}
+          >
+            <div className="relative overflow-hidden rounded-3xl border border-emerald-400/40 bg-gradient-to-r from-cyan-500/20 via-emerald-500/20 to-sky-500/20 px-5 py-7 md:px-8 md:py-9">
+              <div className="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-emerald-400/30 blur-3xl" />
+              <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cyan-400/30 blur-3xl" />
+              <div className="relative flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-10">
+                <div className="flex-1">
+                  <h2 className="text-xl md:text-2xl lg:text-3xl font-semibold text-slate-50 mb-2">
+                    Готовы к воротам, которые работают, а не ломаются?
+                  </h2>
+                  <p className="text-sm md:text-base text-slate-100/90 max-w-xl">
+                    Оставьте e‑mail — вышлем ориентировочную смету по вашему
+                    объекту и чек‑лист по подготовке проезда к установке
+                    откатных ворот.
+                  </p>
+                  <div className="mt-4 flex flex-col sm:flex-row gap-3 max-w-xl">
+                    <div className="flex-1">
+                      <div className="flex items-center rounded-full bg-slate-950/80 border border-slate-700/80 px-3 py-1.5">
+                        <Mail className="w-4 h-4 text-slate-500 mr-2" />
+                        <input
+                          type="email"
+                          placeholder="Ваш рабочий e‑mail"
+                          className="w-full bg-transparent outline-none text-xs md:text-sm text-slate-100 placeholder:text-slate-500"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleLeadClick}
+                      className="inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-slate-950 btn-primary hover-glow-button transform hover:scale-105 active:scale-100 transition-all"
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                      Получить смету
+                    </button>
+                  </div>
+                  <p className="mt-2 text-[11px] text-slate-300">
+                    Нажимая кнопку, вы соглашаетесь на обработку персональных
+                    данных. Без спама — только полезные материалы.
+                  </p>
+                </div>
+                <div className="w-full md:w-auto md:min-w-[220px] lg:min-w-[260px]">
+                  <div className="glass-card rounded-2xl px-4 py-3 md:px-5 md:py-4 border border-emerald-400/40">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-9 h-9 rounded-xl bg-slate-950/90 flex items-center justify-center border border-emerald-400/50">
+                        <PhoneCall className="w-4 h-4 text-emerald-300" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">
+                          Инженер на связи
+                        </p>
+                        <p className="text-sm font-semibold text-slate-50">
+                          Сегодня до 21:00
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1 text-xs text-slate-300">
+                      <p>
+                        • Онлайн‑оценка по фото проезда и плану участка.
+                      </p>
+                      <p>• Подбор оптимальной конфигурации и типа автоматики.</p>
+                      <p>• Расчёт бюджета в нескольких вариантах.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        {/* FOOTER */}
+        <footer className="border-t border-slate-800/70 bg-slate-950/70 navbar-blur mt-6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+            <div className="grid md:grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 md:gap-10 mb-8">
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 border border-slate-700 shadow-md shadow-cyan-500/30">
+                    <Gate className="w-5 h-5 text-cyan-300" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400">
+                      SLIDE<span className="text-cyan-300">GATE</span>
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      Премиальные откатные ворота
+                    </span>
+                  </div>
+                </div>
+                <p className="text-xs md:text-sm text-slate-400 mb-3 max-w-sm">
+                  Инженерные откатные системы, спроектированные под ваши
+                  нагрузки, климат и архитектуру. Мы отвечаем за то, чтобы
+                  ворота просто работали — год за годом.
+                </p>
+                <div className="flex items-center gap-3 text-xs text-slate-400">
+                  <MapPin className="w-3.5 h-3.5 text-cyan-300" />
+                  <span>Производственная база и шоурум в городе</span>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400 mb-3">
+                  Решения
+                </h4>
+                <ul className="space-y-1.5 text-xs md:text-sm text-slate-300">
+                  <li>Откатные ворота для частных домов</li>
+                  <li>Промышленные откатные системы</li>
+                  <li>Интеграция с СКУД и шлагбаумами</li>
+                  <li>Сервис и модернизация ворот</li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400 mb-3">
+                  Компания
+                </h4>
+                <ul className="space-y-1.5 text-xs md:text-sm text-slate-300">
+                  <li>О производстве</li>
+                  <li>Портфолио объектов</li>
+                  <li>Сертификаты и гарантия</li>
+                  <li>Партнёрская программа</li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400 mb-3">
+                  Контакты
+                </h4>
+                <ul className="space-y-1.5 text-xs md:text-sm text-slate-300">
+                  <li>+7 (000) 000‑00‑00</li>
+                  <li>info@slidegate.ru</li>
+                  <li>Пн–Сб, 09:00–21:00</li>
+                </ul>
+                <div className="flex items-center gap-3 mt-3">
+                  <a
+                    href="#"
+                    className="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center hover:text-cyan-300 hover:border-cyan-500 transition-colors"
+                  >
+                    <Github className="w-4 h-4" />
+                  </a>
+                  <a
+                    href="#"
+                    className="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center hover:text-cyan-300 hover:border-cyan-500 transition-colors"
+                  >
+                    <Twitter className="w-4 h-4" />
+                  </a>
+                  <a
+                    href="#"
+                    className="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center hover:text-cyan-300 hover:border-cyan-500 transition-colors"
+                  >
+                    <Linkedin className="w-4 h-4" />
+                  </a>
+                  <a
+                    href="#"
+                    className="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center hover:text-cyan-300 hover:border-cyan-500 transition-colors"
+                  >
+                    <Instagram className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-4 border-t border-slate-800/60 text-[11px] md:text-xs text-slate-500">
+              <span>© {new Date().getFullYear()} SlideGate. Все права защищены.</span>
+              <div className="flex flex-wrap gap-4">
+                <span>Политика конфиденциальности</span>
+                <span>Обработка персональных данных</span>
+                <span>Карта сайта</span>
+              </div>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </>
+  );
+};
+
+export default SlidingGatesLanding;
+git add .
+git commit -m “update”
+git push
+```
